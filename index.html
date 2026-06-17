@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ChordGen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ChordGen — Full Song Generator</title>
+<style>
+:root {
+  --bg:      #000000;
+  --surface: #1c1c1e;
+  --surface2:#2c2c2e;
+  --surface3:#3a3a3c;
+  --sep:     rgba(84,84,88,0.65);
+  --accent:  #ff9f0a;
+  --text:    #ffffff;
+  --text2:   rgba(235,235,245,0.6);
+  --text3:   rgba(235,235,245,0.3);
+  --green:   #32d74b;
+  --red:     #ff453a;
+  --blue:    #0a84ff;
+  --purple:  #bf5af2;
+  --teal:    #5ac8fa;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+header {
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--sep);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo-icon {
+  width: 34px; height: 34px;
+  background: var(--accent);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.logo h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.4px; }
+.logo span { color: var(--accent); }
+.logo-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+.container { max-width: 920px; margin: 0 auto; padding: 24px 20px 100px; }
+
+/* Brief panel */
+.brief-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.brief-card {
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 16px 18px;
+}
+.brief-card.full { grid-column: 1 / -1; }
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 10px;
+}
+.pill-group { display: flex; flex-wrap: wrap; gap: 7px; }
+.pill {
+  background: var(--surface2);
+  border: none;
+  color: var(--text2);
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: background 0.18s, color 0.18s, transform 0.1s;
+  white-space: nowrap;
+}
+.pill:active { transform: scale(0.93); }
+.pill.sel-orange  { background: var(--accent);  color: #000; font-weight: 600; }
+.pill.sel-blue    { background: var(--blue);    color: #fff; font-weight: 600; }
+.pill.sel-purple  { background: var(--purple);  color: #fff; font-weight: 600; }
+.pill.sel-green   { background: var(--green);   color: #000; font-weight: 600; }
+.pill.sel-teal    { background: var(--teal);    color: #000; font-weight: 600; }
+
+.generate-btn {
+  width: 100%;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  padding: 16px;
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: opacity 0.2s, transform 0.15s;
+  letter-spacing: -0.3px;
+}
+.generate-btn:active { transform: scale(0.97); opacity: 0.85; }
+
+/* Song structure */
+.song-area { margin-top: 28px; }
+
+.song-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.song-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  flex: 1;
+}
+.meta-badge {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: var(--text2);
+  font-weight: 500;
+}
+.meta-badge strong { color: var(--accent); }
+
+/* Section cards */
+.section-card {
+  background: var(--surface);
+  border-radius: 20px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  animation: fadeUp 0.4s cubic-bezier(0.25,0.46,0.45,0.94) both;
+}
+.section-card:nth-child(2) { animation-delay: 0.06s; }
+.section-card:nth-child(3) { animation-delay: 0.12s; }
+.section-card:nth-child(4) { animation-delay: 0.18s; }
+.section-card:nth-child(5) { animation-delay: 0.24s; }
+.section-card:nth-child(6) { animation-delay: 0.30s; }
+.section-card:nth-child(7) { animation-delay: 0.36s; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 0.5px solid var(--sep);
+  cursor: pointer;
+  user-select: none;
+}
+.section-header:active { background: var(--surface2); }
+
+.section-left { display: flex; align-items: center; gap: 10px; }
+.section-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 8px;
+}
+.section-chords {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.section-numerals {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 2px;
+}
+.section-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.save-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text3);
+  padding: 4px 6px;
+  transition: color 0.2s, transform 0.15s;
+  line-height: 1;
+}
+.save-btn:active { transform: scale(1.3); }
+.save-btn.saved { color: var(--red); }
+.chevron {
+  font-size: 12px;
+  color: var(--text3);
+  transition: transform 0.25s;
+}
+.section-card.open .chevron { transform: rotate(180deg); }
+
+.section-body {
+  display: none;
+  padding: 16px 20px 20px;
+}
+.section-card.open .section-body { display: block; }
+
+.chord-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 14px;
+}
+.chord-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.chord-name-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Section color themes */
+.tag-intro    { background: rgba(90,200,250,0.15); color: var(--teal); }
+.tag-verse    { background: rgba(10,132,255,0.15); color: var(--blue); }
+.tag-prechorus{ background: rgba(191,90,242,0.15); color: var(--purple); }
+.tag-chorus   { background: rgba(255,159,10,0.15); color: var(--accent); }
+.tag-bridge   { background: rgba(255,69,58,0.15);  color: var(--red); }
+.tag-outro    { background: rgba(50,215,75,0.15);  color: var(--green); }
+
+/* Tab bar */
+.tab-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(28,28,30,0.92);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--sep);
+  display: flex;
+  padding: 8px 0 env(safe-area-inset-bottom, 8px);
+  z-index: 200;
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px 0;
+  font-family: inherit;
+  color: var(--text3);
+  font-size: 10px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+.tab-item.active { color: var(--accent); }
+.tab-icon { font-size: 22px; line-height: 1; }
+
+/* Saved view */
+.view { display: none; }
+.view.active { display: block; }
+.saved-empty {
+  text-align: center;
+  color: var(--text3);
+  padding: 60px 20px;
+  font-size: 15px;
+}
+.saved-empty .icon { font-size: 48px; margin-bottom: 14px; }
+.saved-song-card {
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin-bottom: 12px;
+}
+.saved-song-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.saved-song-meta {
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 12px;
+}
+.saved-section-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.saved-section-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.saved-section-chords {
+  font-size: 13px;
+  color: var(--text2);
+}
+.saved-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.delete-btn {
+  background: none;
+  border: none;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 4px 8px;
+}
+
+@media (max-width: 580px) {
+  .brief-grid { grid-template-columns: 1fr; }
+  .brief-card.full { grid-column: 1; }
+  .chord-grid { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px; }
+  .song-title { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">🎸</div>
+  <div class="logo">
+    <h1>Chord<span>Gen</span></h1>
+    <div class="logo-sub">Full Song Generator</div>
+  </div>
+</header>
+
+<!-- Generate Tab -->
+<div id="view-generate" class="view active">
+<div class="container">
+
+  <div class="brief-grid">
+    <div class="brief-card full">
+      <div class="section-label">Key</div>
+      <div class="pill-group" id="pills-key"></div>
+    </div>
+    <div class="brief-card">
+      <div class="section-label">Scale / Mode</div>
+      <div class="pill-group" id="pills-scale"></div>
+    </div>
+    <div class="brief-card">
+      <div class="section-label">Mood</div>
+      <div class="pill-group" id="pills-mood"></div>
+    </div>
+    <div class="brief-card">
+      <div class="section-label">Genre</div>
+      <div class="pill-group" id="pills-genre"></div>
+    </div>
+    <div class="brief-card">
+      <div class="section-label">Tempo</div>
+      <div class="pill-group" id="pills-tempo"></div>
+    </div>
+  </div>
+
+  <button class="generate-btn" onclick="generateSong()">✦ Generate Full Song</button>
+
+  <div class="song-area" id="song-area"></div>
+</div>
+</div>
+
+<!-- Saved Tab -->
+<div id="view-saved" class="view">
+<div class="container">
+  <div style="margin-bottom:20px;">
+    <div style="font-size:20px;font-weight:800;letter-spacing:-0.5px;">Saved Songs</div>
+  </div>
+  <div id="saved-list"></div>
+</div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-item active" id="tab-generate" onclick="switchTab('generate')">
+    <div class="tab-icon">🎵</div>Generate
+  </button>
+  <button class="tab-item" id="tab-saved" onclick="switchTab('saved')">
+    <div class="tab-icon">♡</div>Saved
+  </button>
+</div>
+
+<script>
+// ─── Music theory ────────────────────────────────────────────────────────────
+
+const NOTES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const DISPLAY = { 'C#':'C#','Eb':'E♭','F#':'F#','Ab':'A♭','Bb':'B♭' };
+const dn = n => DISPLAY[n] || n;
+
+const SCALES = {
+  'Major':      [0,2,4,5,7,9,11],
+  'Minor':      [0,2,3,5,7,8,10],
+  'Dorian':     [0,2,3,5,7,9,10],
+  'Mixolydian': [0,2,4,5,7,9,10],
+  'Phrygian':   [0,1,3,5,7,8,10],
+};
+const QUALITIES = {
+  'Major':      ['maj','min','min','maj','maj','min','dim'],
+  'Minor':      ['min','dim','maj','min','min','maj','maj'],
+  'Dorian':     ['min','min','maj','maj','min','dim','maj'],
+  'Mixolydian': ['maj','min','dim','maj','min','min','maj'],
+  'Phrygian':   ['min','maj','min','min','dim','maj','min'],
+};
+const ROMAN = {
+  'Major':      ['I','ii','iii','IV','V','vi','vii°'],
+  'Minor':      ['i','ii°','III','iv','v','VI','VII'],
+  'Dorian':     ['i','ii','III','IV','v','vi°','VII'],
+  'Mixolydian': ['I','ii','iii°','IV','v','vi','VII'],
+  'Phrygian':   ['i','II','III','iv','v°','VI','vii'],
+};
+
+// Progressions per section role, expressed as scale degree indices (0-based)
+// Each section has pools tuned to its emotional role in a song
+const SECTION_POOLS = {
+  intro: {
+    happy:      [[0,3,4,5],[0,4,5,3],[0,5,3,4]],
+    melancholic:[[5,3,0,4],[0,5,3,4],[5,4,3,0]],
+    dark:       [[0,5,6,4],[0,6,3,4],[5,0,6,4]],
+    uplifting:  [[0,4,5,3],[0,3,4,5],[0,5,4,3]],
+    tense:      [[0,1,5,4],[5,0,1,4],[0,6,1,5]],
+    romantic:   [[0,5,3,4],[5,3,0,4],[0,2,5,3]],
+    mysterious: [[0,6,3,5],[5,1,4,0],[0,5,1,3]],
+    anthemic:   [[0,4,5,3],[0,3,5,4],[3,0,4,5]],
+  },
+  verse: {
+    happy:      [[0,4,5,3],[0,5,4,3],[0,3,4,0]],
+    melancholic:[[0,5,3,4],[5,3,4,0],[0,3,5,3]],
+    dark:       [[0,1,5,4],[0,6,5,4],[0,1,6,5]],
+    uplifting:  [[0,4,3,4],[0,3,4,3],[0,5,3,4]],
+    tense:      [[0,1,4,5],[0,4,1,5],[1,0,4,5]],
+    romantic:   [[0,2,5,4],[0,5,4,3],[2,5,0,4]],
+    mysterious: [[0,6,3,5],[0,5,6,3],[6,0,3,5]],
+    anthemic:   [[0,3,4,3],[0,5,4,3],[0,4,3,5]],
+  },
+  prechorus: {
+    // Pre-chorus builds tension, often lands on V or IV before the drop
+    happy:      [[3,4,5,4],[3,5,4,5],[0,3,4,5]],
+    melancholic:[[3,4,5,4],[4,5,3,4],[3,4,0,5]],
+    dark:       [[3,4,1,5],[1,5,4,3],[3,1,4,5]],
+    uplifting:  [[3,4,5,4],[0,3,4,5],[3,5,4,5]],
+    tense:      [[1,4,5,4],[4,1,5,3],[3,1,4,5]],
+    romantic:   [[3,4,5,4],[2,4,5,4],[3,2,5,4]],
+    mysterious: [[3,1,5,4],[4,1,5,3],[3,6,5,4]],
+    anthemic:   [[3,4,5,4],[0,3,4,5],[3,5,4,5]],
+  },
+  chorus: {
+    // Chorus is the hook — big, simple, resolved
+    happy:      [[0,4,5,3],[0,3,4,5],[0,5,4,3]],
+    melancholic:[[0,3,5,4],[5,3,0,4],[0,3,4,5]],
+    dark:       [[0,5,3,4],[0,6,3,4],[5,0,3,4]],
+    uplifting:  [[0,4,5,3],[0,3,5,4],[0,4,3,5]],
+    tense:      [[0,4,5,3],[0,5,4,3],[4,0,5,3]],
+    romantic:   [[0,4,5,3],[0,3,5,4],[5,0,4,3]],
+    mysterious: [[0,4,5,3],[5,0,3,4],[0,3,4,5]],
+    anthemic:   [[0,4,5,3],[0,3,4,5],[3,4,0,5]],
+  },
+  bridge: {
+    // Bridge contrasts — often starts on IV or vi, goes somewhere unexpected
+    happy:      [[3,4,5,4],[5,3,4,3],[3,5,0,4]],
+    melancholic:[[3,6,4,5],[5,4,3,6],[3,5,6,4]],
+    dark:       [[3,6,5,4],[6,3,5,4],[3,4,6,5]],
+    uplifting:  [[3,4,0,5],[5,3,4,0],[3,0,5,4]],
+    tense:      [[3,6,1,5],[6,1,5,4],[3,1,6,5]],
+    romantic:   [[3,2,5,4],[5,2,3,4],[3,5,2,4]],
+    mysterious: [[3,6,5,1],[6,5,3,4],[3,1,6,4]],
+    anthemic:   [[3,4,5,0],[5,3,0,4],[3,0,4,5]],
+  },
+  outro: {
+    // Outro winds down, often repeats chorus or resolves peacefully
+    happy:      [[0,4,5,3],[0,3,4,3],[0,5,4,0]],
+    melancholic:[[0,5,3,4],[0,3,5,0],[5,3,0,0]],
+    dark:       [[0,5,3,0],[0,3,5,0],[5,0,3,0]],
+    uplifting:  [[0,4,5,3],[0,3,4,0],[0,5,4,3]],
+    tense:      [[0,4,5,0],[0,5,4,0],[4,5,0,0]],
+    romantic:   [[0,5,3,0],[0,2,5,0],[5,3,0,0]],
+    mysterious: [[0,6,5,0],[5,3,0,0],[0,5,0,0]],
+    anthemic:   [[0,4,5,0],[0,3,4,0],[0,5,4,0]],
+  },
+};
+
+const GUITAR_VOICINGS = {
+  'C':[-1,3,2,0,1,0],'Cm':[-1,3,5,5,4,3],
+  'C#':[-1,4,3,1,2,1],'C#m':[-1,4,6,6,5,4],
+  'Db':[-1,4,3,1,2,1],'Dbm':[-1,4,6,6,5,4],
+  'D':[-1,-1,0,2,3,2],'Dm':[-1,-1,0,2,3,1],
+  'Eb':[-1,-1,1,3,4,3],'Ebm':[-1,-1,1,3,4,2],
+  'E':[0,2,2,1,0,0],'Em':[0,2,2,0,0,0],
+  'F':[1,3,3,2,1,1],'Fm':[1,3,3,1,1,1],
+  'F#':[2,4,4,3,2,2],'F#m':[2,4,4,2,2,2],
+  'Gb':[2,4,4,3,2,2],'Gbm':[2,4,4,2,2,2],
+  'G':[3,2,0,0,0,3],'Gm':[3,5,5,3,3,3],
+  'Ab':[4,6,6,5,4,4],'Abm':[4,6,6,4,4,4],
+  'A':[-1,0,2,2,2,0],'Am':[-1,0,2,2,1,0],
+  'Bb':[-1,1,3,3,3,1],'Bbm':[-1,1,3,3,2,1],
+  'B':[-1,2,4,4,4,2],'Bm':[-1,2,4,4,3,2],
+  'Cdim':[-1,3,4,5,4,-1],'Ddim':[-1,-1,0,1,0,-1],
+  'Edim':[0,1,2,3,2,0],'Fdim':[1,2,3,4,3,1],
+  'F#dim':[2,3,4,5,4,2],'Gdim':[-1,-1,5,6,5,3],
+  'Adim':[-1,0,1,2,1,-1],'Bdim':[-1,2,3,4,3,-1],
+  'Ebdim':[-1,-1,1,2,1,-1],'Abdim':[-1,4,5,6,5,-1],
+  'Bbdim':[-1,1,2,3,2,-1],
+};
+
+const PIANO_INTERVALS = { maj:[0,4,7], min:[0,3,7], dim:[0,3,6] };
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
+const DEFAULTS = { key:'C', scale:'Major', mood:'Happy', genre:'Pop', tempo:'Mid-Tempo' };
+let sel = {...DEFAULTS};
+let currentSong = null;
+let savedSongs = JSON.parse(localStorage.getItem('chordgen-songs') || '[]');
+
+// ─── Pill builder ─────────────────────────────────────────────────────────────
+
+function buildPills(id, options, key, cls) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  options.forEach(opt => {
+    const val = typeof opt === 'object' ? opt.val : opt;
+    const label = typeof opt === 'object' ? opt.label : opt;
+    const btn = document.createElement('button');
+    btn.className = 'pill' + (sel[key] === val ? ' ' + cls : '');
+    btn.textContent = label;
+    btn.onclick = () => { sel[key] = val; buildPills(id, options, key, cls); };
+    el.appendChild(btn);
+  });
+}
+
+function initPills() {
+  buildPills('pills-key', NOTES.map(n => ({val:n,label:dn(n)})), 'key', 'sel-orange');
+  buildPills('pills-scale', Object.keys(SCALES), 'scale', 'sel-blue');
+  buildPills('pills-mood', ['Happy','Melancholic','Dark','Uplifting','Tense','Romantic','Mysterious','Anthemic'], 'mood', 'sel-orange');
+  buildPills('pills-genre', ['Pop','Rock','Jazz','Blues','Folk','R&B','Indie','Classical'], 'genre', 'sel-purple');
+  buildPills('pills-tempo', [
+    {val:'Slow',label:'Slow ~65 BPM'},
+    {val:'Mid-Tempo',label:'Mid ~100 BPM'},
+    {val:'Uptempo',label:'Fast ~130 BPM'},
+  ], 'tempo', 'sel-teal');
+}
+
+// ─── Music helpers ────────────────────────────────────────────────────────────
+
+function getScaleDegrees(root, scale) {
+  const ri = NOTES.indexOf(root);
+  return SCALES[scale].map(i => NOTES[(ri + i) % 12]);
+}
+
+function getChordDisplay(note, qual) {
+  if (qual === 'maj') return dn(note);
+  if (qual === 'min') return dn(note) + 'm';
+  if (qual === 'dim') return dn(note) + '°';
+  return dn(note);
+}
+function getChordRaw(note, qual) {
+  if (qual === 'maj') return note;
+  if (qual === 'min') return note + 'm';
+  if (qual === 'dim') return note + 'dim';
+  return note;
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function buildSection(sectionKey, scaleDegrees, scale) {
+  const moodKey = sel.mood.toLowerCase();
+  const pool = SECTION_POOLS[sectionKey][moodKey] || SECTION_POOLS[sectionKey]['happy'];
+  const degIndices = pick(pool);
+  const quals = QUALITIES[scale];
+  const romans = ROMAN[scale];
+  return degIndices.map(i => {
+    const deg = i % 7;
+    const note = scaleDegrees[deg];
+    const qual = quals[deg];
+    return { roman: romans[deg], display: getChordDisplay(note, qual), raw: getChordRaw(note, qual), note, qual };
+  });
+}
+
+// ─── SVG renderers ────────────────────────────────────────────────────────────
+
+function guitarSVG(raw) {
+  const frets = GUITAR_VOICINGS[raw];
+  const W = 84, H = 104;
+  const strings = 6;
+  const fretCount = 5;
+  const padL = 14, padT = 20, padR = 8;
+  const cellW = (W - padL - padR) / (strings - 1);
+  const cellH = (H - padT - 12) / fretCount;
+
+  if (!frets) {
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <text x="${W/2}" y="${H/2+4}" text-anchor="middle" fill="rgba(235,235,245,0.25)" font-size="10" font-family="system-ui">–</text>
+    </svg>`;
+  }
+
+  const active = frets.filter(f => f > 0);
+  const minF = active.length ? Math.min(...active) : 1;
+  const maxF = active.length ? Math.max(...active) : 5;
+  const startF = maxF > 5 ? minF : 1;
+
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  if (startF === 1) {
+    s += `<rect x="${padL}" y="${padT-3}" width="${(strings-1)*cellW}" height="3.5" rx="1.5" fill="rgba(235,235,245,0.45)"/>`;
+  } else {
+    s += `<text x="${padL-3}" y="${padT+cellH*0.55}" text-anchor="end" fill="rgba(235,235,245,0.35)" font-size="8" font-family="system-ui">${startF}fr</text>`;
+  }
+  for (let f = 0; f <= fretCount; f++) {
+    const y = padT + f * cellH;
+    s += `<line x1="${padL}" y1="${y}" x2="${padL+(strings-1)*cellW}" y2="${y}" stroke="rgba(84,84,88,0.6)" stroke-width="0.7"/>`;
+  }
+  for (let i = 0; i < strings; i++) {
+    const x = padL + i * cellW;
+    s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+fretCount*cellH}" stroke="rgba(235,235,245,0.3)" stroke-width="0.7"/>`;
+  }
+  for (let i = 0; i < strings; i++) {
+    const x = padL + i * cellW;
+    const f = frets[i];
+    if (f === -1) {
+      s += `<text x="${x}" y="${padT-6}" text-anchor="middle" fill="rgba(235,235,245,0.3)" font-size="9" font-family="system-ui">×</text>`;
+    } else if (f === 0) {
+      s += `<circle cx="${x}" cy="${padT-6}" r="3.5" fill="none" stroke="rgba(235,235,245,0.4)" stroke-width="1.1"/>`;
+    } else {
+      const row = f - startF;
+      const cy = padT + row * cellH + cellH / 2;
+      s += `<circle cx="${x}" cy="${cy}" r="6.5" fill="#ff9f0a"/>`;
+    }
+  }
+  return s + `</svg>`;
+}
+
+function pianoSVG(note, qual) {
+  const intervals = PIANO_INTERVALS[qual] || PIANO_INTERVALS['maj'];
+  const ri = NOTES.indexOf(note);
+  const lit = new Set(intervals.map(i => (ri + i) % 12));
+
+  const W = 84, H = 50;
+  const WHITE = [0,2,4,5,7,9,11];
+  const nWhite = 8;
+  const wW = W / nWhite, wH = H;
+  const bW = wW * 0.58, bH = H * 0.6;
+
+  // Start one white key before root if possible
+  let rootWIdx = WHITE.indexOf(ri % 12);
+  if (rootWIdx < 0) rootWIdx = 0;
+  const startWIdx = Math.max(0, rootWIdx - 1);
+
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="border-radius:5px;overflow:hidden;">`;
+  s += `<rect width="${W}" height="${H}" fill="#111"/>`;
+
+  // White keys
+  for (let i = 0; i < nWhite; i++) {
+    const wIdx = (startWIdx + i) % 7;
+    const noteVal = WHITE[wIdx];
+    const isLit = lit.has(noteVal);
+    s += `<rect x="${i*wW+0.5}" y="0.5" width="${wW-1}" height="${wH-1}" rx="2"
+      fill="${isLit ? '#ff9f0a' : '#ddd'}" stroke="rgba(0,0,0,0.25)" stroke-width="0.5"/>`;
+  }
+
+  // Black keys
+  for (let i = 0; i < nWhite - 1; i++) {
+    const wIdx = (startWIdx + i) % 7;
+    const noteVal = WHITE[wIdx];
+    // Black key is at noteVal+1 if it's not E or B
+    if (noteVal === 4 || noteVal === 11) continue;
+    const blackNote = (noteVal + 1) % 12;
+    if (!WHITE.includes(blackNote)) {
+      const isLit = lit.has(blackNote);
+      const bx = (i + 1) * wW - bW / 2;
+      s += `<rect x="${bx}" y="0" width="${bW}" height="${bH}" rx="2"
+        fill="${isLit ? '#cc6600' : '#111'}" stroke="rgba(0,0,0,0.5)" stroke-width="0.5"/>`;
+    }
+  }
+  return s + `</svg>`;
+}
+
+// ─── Song generation ──────────────────────────────────────────────────────────
+
+const SONG_SECTIONS = [
+  { key: 'intro',     label: 'Intro',      tagClass: 'tag-intro',     emoji: '🎬' },
+  { key: 'verse',     label: 'Verse',      tagClass: 'tag-verse',     emoji: '📝' },
+  { key: 'prechorus', label: 'Pre-Chorus', tagClass: 'tag-prechorus', emoji: '⬆️' },
+  { key: 'chorus',    label: 'Chorus',     tagClass: 'tag-chorus',    emoji: '⭐' },
+  { key: 'verse',     label: 'Verse 2',    tagClass: 'tag-verse',     emoji: '📝' },
+  { key: 'prechorus', label: 'Pre-Chorus 2',tagClass:'tag-prechorus', emoji: '⬆️' },
+  { key: 'chorus',    label: 'Chorus 2',   tagClass: 'tag-chorus',    emoji: '⭐' },
+  { key: 'bridge',    label: 'Bridge',     tagClass: 'tag-bridge',    emoji: '🌉' },
+  { key: 'chorus',    label: 'Final Chorus',tagClass:'tag-chorus',    emoji: '⭐' },
+  { key: 'outro',     label: 'Outro',      tagClass: 'tag-outro',     emoji: '🌅' },
+];
+
+function generateSong() {
+  const scaleDegrees = getScaleDegrees(sel.key, sel.scale);
+
+  // Generate unique progressions per structural role (not per instance)
+  // So both Verse instances share the same progression, both Chorus instances share one, etc.
+  const roleProgs = {};
+  ['intro','verse','prechorus','chorus','bridge','outro'].forEach(role => {
+    roleProgs[role] = buildSection(role, scaleDegrees, sel.scale);
+  });
+
+  currentSong = {
+    id: Date.now(),
+    key: sel.key,
+    scale: sel.scale,
+    mood: sel.mood,
+    genre: sel.genre,
+    tempo: sel.tempo,
+    sections: SONG_SECTIONS.map(s => ({
+      ...s,
+      chords: roleProgs[s.key],
+    })),
+  };
+
+  renderSong();
+}
+
+function renderSong() {
+  const song = currentSong;
+  if (!song) return;
+
+  const tempoMap = { Slow:'~65 BPM', 'Mid-Tempo':'~100 BPM', Uptempo:'~130 BPM' };
+
+  let html = `<div class="song-meta">
+    <div class="song-title">${dn(song.key)} ${song.scale} · ${song.mood}</div>
+    <div class="meta-badge"><strong>${song.tempo}</strong> ${tempoMap[song.tempo]}</div>
+    <div class="meta-badge">${song.genre}</div>
+    <button class="save-btn" id="save-song-btn" onclick="saveSong()" title="Save song" style="font-size:22px;color:var(--text3);">♡</button>
+  </div>`;
+
+  song.sections.forEach((sec, idx) => {
+    const numerals = sec.chords.map(c => c.roman).join(' – ');
+    const names    = sec.chords.map(c => c.display).join(' – ');
+    const openClass = idx === 3 ? ' open' : ''; // open chorus by default
+
+    html += `<div class="section-card${openClass}" id="sec_${idx}">
+      <div class="section-header" onclick="toggleSection(${idx})">
+        <div class="section-left">
+          <span class="section-tag ${sec.tagClass}">${sec.label}</span>
+          <div>
+            <div class="section-chords">${names}</div>
+            <div class="section-numerals">${numerals}</div>
+          </div>
+        </div>
+        <div class="section-right">
+          <span class="chevron">▼</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="chord-grid">`;
+
+    sec.chords.forEach(chord => {
+      html += `<div class="chord-item">
+        <div class="chord-name-label">${chord.display}</div>
+        ${guitarSVG(chord.raw)}
+        ${pianoSVG(chord.note, chord.qual)}
+      </div>`;
+    });
+
+    html += `</div></div></div>`;
+  });
+
+  document.getElementById('song-area').innerHTML = html;
+}
+
+function toggleSection(idx) {
+  document.getElementById('sec_' + idx).classList.toggle('open');
+}
+
+// ─── Save ─────────────────────────────────────────────────────────────────────
+
+function saveSong() {
+  if (!currentSong) return;
+  const btn = document.getElementById('save-song-btn');
+  const already = savedSongs.findIndex(s => s.id === currentSong.id);
+  if (already >= 0) {
+    savedSongs.splice(already, 1);
+    btn.textContent = '♡';
+    btn.style.color = 'var(--text3)';
+  } else {
+    savedSongs.unshift(currentSong);
+    btn.textContent = '♥';
+    btn.style.color = 'var(--red)';
+  }
+  localStorage.setItem('chordgen-songs', JSON.stringify(savedSongs));
+}
+
+function deleteSavedSong(id) {
+  savedSongs = savedSongs.filter(s => s.id !== id);
+  localStorage.setItem('chordgen-songs', JSON.stringify(savedSongs));
+  renderSaved();
+}
+
+function renderSaved() {
+  const el = document.getElementById('saved-list');
+  if (!savedSongs.length) {
+    el.innerHTML = `<div class="saved-empty">
+      <div class="icon">♡</div>
+      No saved songs yet.<br>Generate a song and tap ♡ to save it.
+    </div>`;
+    return;
+  }
+
+  const tempoMap = { Slow:'~65 BPM', 'Mid-Tempo':'~100 BPM', Uptempo:'~130 BPM' };
+  el.innerHTML = savedSongs.map(song => {
+    const uniqueSections = [];
+    const seen = new Set();
+    song.sections.forEach(s => {
+      if (!seen.has(s.key)) { seen.add(s.key); uniqueSections.push(s); }
+    });
+    return `<div class="saved-song-card">
+      <div class="saved-song-title">${dn(song.key)} ${song.scale} · ${song.mood}</div>
+      <div class="saved-song-meta">${song.genre} · ${song.tempo} ${tempoMap[song.tempo]}</div>
+      ${uniqueSections.map(s => `
+        <div class="saved-section-row">
+          <span class="saved-section-tag ${s.tagClass}">${s.label}</span>
+          <span class="saved-section-chords">${s.chords.map(c=>c.display).join(' – ')}</span>
+        </div>`).join('')}
+      <div class="saved-actions">
+        <button class="delete-btn" onclick="deleteSavedSong(${song.id})">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── Tab ─────────────────────────────────────────────────────────────────────
+
+function switchTab(tab) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'saved') renderSaved();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+initPills();
+generateSong();
+</script>
+</body>
+</html>
